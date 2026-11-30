@@ -2,7 +2,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 [[ $(uname -s) == Linux ]] || { echo 'Linux is required.' >&2; exit 1; }
-export GOTOOLCHAIN=go1.26.10
+export GOTOOLCHAIN=go1.26.11
 export LIBGL_ALWAYS_SOFTWARE=1
 [[ -r /dev/fuse && -w /dev/fuse ]] || { echo '/dev/fuse is required for native checks.' >&2; exit 1; }
 command -v fusermount3 >/dev/null

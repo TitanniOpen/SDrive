@@ -91,11 +91,9 @@ The online installer includes SDrive and rclone and downloads WinFsp/WebView2 on
 
 Only the official WinFsp MSI requests elevation. SDrive and downloads run as the regular user. Uninstalling SDrive does not remove shared components. Installer-requested restarts are communicated, never forced.
 
-The official rclone 1.75.2 binary uses Go 1.26.9 and was reported by `govulncheck` as affected by [GO-2026-6809](https://pkg.go.dev/vuln/GO-2026-6809), concerning compromised intermediate certificates. SDrive therefore rebuilds unmodified official sources with Go 1.26.10, which includes the fix.
+SDrive builds rclone 1.76.0 with Go 1.26.11 and the local engine overlays. This Go release includes the fixes for [GO-2026-6809](https://pkg.go.dev/vuln/GO-2026-6809) and [GO-2026-6859](https://pkg.go.dev/vuln/GO-2026-6859).
 
-There is a known discrepancy in OpenPGP analysis: `govulncheck -mode=binary` still reports [GO-2026-5932](https://pkg.go.dev/vuln/GO-2026-5932), while rclone source analysis with `-tags cmount` reports zero reachable vulnerabilities. The effective import tree does not include `golang.org/x/crypto/openpgp`; it uses the maintained `github.com/ProtonMail/go-crypto/openpgp` fork recommended by the advisory. The inference is a binary-analysis alert unconfirmed by source analysis; this is not proof of a general absence of vulnerabilities. Reassess when updating tools or dependencies.
-
-To reproduce, use `govulncheck` v1.9.0 on SDrive and at the rclone 1.75.2 source root with `-tags cmount .`, as well as binary analysis. Initial SDrive and rebuilt rclone source analyses reported zero reachable vulnerabilities; binary analysis still reports the OpenPGP alert described above.
+Run `govulncheck` on the app sources and both binaries. For engine source analysis on Windows, use the prepared engine module and overlay with the `cmount` tag, as in `scripts/bootstrap.ps1`. Binary analysis identifies linked symbols. Investigate source call paths and enabled backends to assess the conditions in a report.
 
 Never submit configuration dumps, tokens, keys, passwords, SAS URLs, cache directories or user files in issues. For suspected vulnerabilities, use a private repository advisory when available; in public issues, report only that a problem exists, without sensitive data or exploitation details.
 

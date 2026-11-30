@@ -34,7 +34,7 @@ Development prerequisite: Node.js 24 LTS or later and npm. In PowerShell, from t
 ./scripts/build.ps1 -Check -Installer
 ```
 
-The script downloads **Go 1.26.10** and, for the installer, **NSIS 3.12** into `.tools/`, verifying SHA-256. **rclone 1.75.2 is built from official sources with local SMB security and unprivileged network-accounting extensions**, with a pinned module checksum, Go 1.26.10 and the `cmount` tag, without a C/C++ compiler. This avoids distributing the official binary built with Go 1.26.9, before the GO-2026-6809 fix. The global PATH is unchanged. Wails is pinned to **v3.0.0-beta.34**, alongside its matching JavaScript runtime. Libraries use `go.sum` and `package-lock.json`.
+The script downloads **Go 1.26.11** and, for the installer, **NSIS 3.13** into `.tools/`, verifying SHA-256. **rclone 1.76.0 is built from official sources with local VFS, SMB security and network-accounting extensions**, with a pinned module checksum, Go 1.26.11 and the `cmount` tag, without a C/C++ compiler. The global PATH is unchanged. Wails is pinned to **v3.1.0**, alongside its matching JavaScript runtime. Libraries use `go.sum` and `package-lock.json`.
 
 `scripts/engine-overlay.ps1` copies the verified rclone and pinned go-smb2 sources into `.tools/engine-overlay`, creates a private module replacement and maps the additional `.go.in` source files using Go's `-overlay` option. Go prohibits overlays inside the shared module cache, which remains unchanged. `bootstrap.ps1` rebuilds when the overlay digest changes. `scripts/engine-overlay.ps1 -Test` runs the focused library/backend extension tests and is included in `build.ps1 -Check`. Revalidate these additions when upgrading either upstream module.
 
@@ -91,7 +91,7 @@ After bootstrap, run the Windows race detector with:
 ./scripts/test-race.ps1
 ```
 
-This uses Go 1.26.10 and SHA-256-verified w64devkit 2.10.1 (GCC 16.2.0) in `.tools/`, sets `CGO_ENABLED=1` and `CC` for the command, and restores their previous values. It does not modify PATH or install a system compiler. The Windows workflow runs the same script with the disposable real-engine checks enabled.
+This uses Go 1.26.11 and SHA-256-verified w64devkit 2.10.1 (GCC 16.2.0) in `.tools/`, sets `CGO_ENABLED=1` and `CC` for the command, and restores their previous values. It does not modify PATH or install a system compiler. The Windows workflow runs the same script with the disposable real-engine checks enabled.
 
 ```powershell
 $env:SDRIVE_TEST_ENGINE = '1'
@@ -309,7 +309,7 @@ Installer documentation and licenses use explicit source-directory contents and 
 
 The uninstall entry is removed after owned files have been deleted. User configuration, credentials, cache and shared prerequisites remain untouched; unowned files in the installation root are retained. Cancellation after deletion starts can leave a partially removed installation; there is no rollback. Missing owned files are tolerated on retry.
 
-Run `./scripts/test-uninstall.ps1` for focused native NSIS regression checks (requires the existing compiler in `.tools/nsis/nsis-3.12`, or pass `-Compiler`). The harness compiles the production uninstall section with isolated paths, a temporary registry key and an embedded fake cleanup helper. It exercises real file locks, the legacy mutex, repeated retries, cancellation, icon-cleanup failures, directory validation, silent failures and missing/damaged application files in all seven supported languages. It also verifies preservation of settings, credentials and pending cache files. Only fixture dialogs are automated; the personal installation and shared components are not used.
+Run `./scripts/test-uninstall.ps1` for focused native NSIS regression checks (requires the existing compiler in `.tools/nsis/nsis-3.13-msys2`, or pass `-Compiler`). The harness compiles the production uninstall section with isolated paths, a temporary registry key and an embedded fake cleanup helper. It exercises real file locks, the legacy mutex, repeated retries, cancellation, icon-cleanup failures, directory validation, silent failures and missing/damaged application files in all seven supported languages. It also verifies preservation of settings, credentials and pending cache files. Only fixture dialogs are automated; the personal installation and shared components are not used.
 
 ## Installer acceptance on a clean machine
 

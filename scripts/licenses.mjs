@@ -47,9 +47,9 @@ for (const binary of linux ? ["SDrive", "rclone"] : ["SDrive.exe", "rclone.exe"]
   }
 }
 // rclone's main-module source is not a dependency entry in its build info.
-records.set("github.com/rclone/rclone@v1.75.2", {
+records.set("github.com/rclone/rclone@v1.76.0", {
   path: "github.com/rclone/rclone",
-  version: "v1.75.2",
+  version: "v1.76.0",
 });
 const queue = [...records.entries()];
 let completed = 0;
@@ -109,7 +109,7 @@ await Promise.all(
         );
       record.sum = module.Sum;
       record.source = `https://proxy.golang.org/${record.path.replace(/[A-Z]/g, (c) => "!" + c.toLowerCase())}/@v/${record.version}.zip`;
-      if (id === "github.com/rclone/rclone@v1.75.2") {
+      if (id === "github.com/rclone/rclone@v1.76.0") {
         for (const nested of [
           "cmd/bisync/LICENSE.cjnaz",
           "cmd/serve/dlna/LICENSE.anacrolix",
@@ -136,7 +136,7 @@ await Promise.all(
         }
         await copyWritable(path.join(root, ".tools/rclone/build.json"), path.join(destination, "engine-overlay/build.json"));
       }
-      if (id === "github.com/cloudsoda/go-smb2@v0.0.0-20260701064823-d8c5600d73b8") {
+      if (id === "github.com/cloudsoda/go-smb2@v0.0.0-20260918041005-0c5d69b69701") {
         await mkdir(path.join(destination, "engine-overlay"), { recursive: true });
         await copyWritable(module.Zip, path.join(destination, "engine-overlay", "go-smb2-source.zip"));
       }
@@ -163,7 +163,7 @@ for (const [location, record] of Object.entries(lock.packages)) {
           "mod",
           "download",
           "-json",
-          "github.com/wailsapp/wails/v3@v3.0.0-beta.34",
+          "github.com/wailsapp/wails/v3@v3.1.0",
         ],
         { cwd: root },
       );

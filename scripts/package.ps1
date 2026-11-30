@@ -12,13 +12,15 @@ try {
     }
     if ($LASTEXITCODE) { throw 'Native component signature verification failed' }
     $toolsDir = Join-Path $projectRoot '.tools'
-    $compiler = Join-Path $toolsDir 'nsis/nsis-3.12/makensis.exe'
+    $nsisDir = Join-Path $toolsDir 'nsis/nsis-3.13-msys2'
+    $compiler = Join-Path $nsisDir 'mingw64/bin/makensis.exe'
     if (!(Test-Path -LiteralPath $compiler)) {
-        # SourceForge is sometimes blocked; MacPorts mirrors the unchanged release archive.
-        $archive = Join-Path $toolsDir 'nsis-3.12.zip'
-        if (!(Test-Path -LiteralPath $archive)) { Invoke-WebRequest 'https://distfiles.macports.org/nsis/nsis-3.12.zip' -OutFile $archive }
-        if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne '56581f90db321581c5381193d796fffcf2d24b2f8fed2160a6c6a3baa67f2c4f') { throw 'Invalid NSIS checksum' }
-        Expand-Archive -LiteralPath $archive -DestinationPath "$toolsDir/nsis" -Force
+        $archive = Join-Path $toolsDir 'nsis-3.13-msys2.pkg.tar.zst'
+        if (!(Test-Path -LiteralPath $archive)) { Invoke-WebRequest 'https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-nsis-3.13-2-any.pkg.tar.zst' -OutFile $archive }
+        if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne '92e4d39fff5acad5c314babc696d85cd94475831a84371bafff59f285a7a9aff') { throw 'Invalid NSIS checksum' }
+        New-Item -ItemType Directory -Force -Path $nsisDir | Out-Null
+        tar.exe -xf $archive -C $nsisDir
+        if ($LASTEXITCODE) { throw 'NSIS extraction failed' }
     }
     node scripts/licenses.mjs
     if ($LASTEXITCODE) { throw 'License collection failed' }

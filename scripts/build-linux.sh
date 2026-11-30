@@ -2,7 +2,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || { echo 'Linux x64 is required.' >&2; exit 1; }
-export GOTOOLCHAIN=go1.26.10
+export GOTOOLCHAIN=go1.26.11
 for command in go node npm pkg-config gcc dpkg-deb dpkg-shlibdeps zip; do
   command -v "$command" >/dev/null || { echo "Missing build tool: $command" >&2; exit 1; }
 done

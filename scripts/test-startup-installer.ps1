@@ -1,4 +1,4 @@
-param([string]$Compiler = "$PSScriptRoot/../.tools/nsis/nsis-3.12/makensis.exe")
+param([string]$Compiler = "$PSScriptRoot/../.tools/nsis/nsis-3.13-msys2/mingw64/bin/makensis.exe")
 $ErrorActionPreference = 'Stop'
 $workspace = Join-Path ([IO.Path]::GetTempPath()) ('sdrive-startup-test-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $workspace | Out-Null

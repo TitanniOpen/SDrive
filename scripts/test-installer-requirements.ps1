@@ -1,4 +1,4 @@
-param([string]$Compiler = "$PSScriptRoot/../.tools/nsis/nsis-3.12/makensis.exe")
+param([string]$Compiler = "$PSScriptRoot/../.tools/nsis/nsis-3.13-msys2/mingw64/bin/makensis.exe")
 $ErrorActionPreference = 'Stop'
 $Compiler = (Resolve-Path -LiteralPath $Compiler).Path
 $workspace = Join-Path ([IO.Path]::GetTempPath()) ('sdrive-requirements-test-' + [Guid]::NewGuid().ToString('N'))

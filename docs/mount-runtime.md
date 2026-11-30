@@ -56,7 +56,7 @@ Explorer, tray actions, reconciliation and safe disconnect use the saved destina
 
 Native checks use temporary profiles, loopback WebDAV, disposable files and existing WinFsp/rclone components. They cover both letter presentations and folders, alternate cache, external changes, pending writes, open-file disconnect, collisions, reopening and process interruption/recovery. They do not certify cloud accounts, physical power loss or a second interactive Windows account.
 
-Recheck the pinned rclone 1.75.2 [VFS options](https://github.com/rclone/rclone/blob/v1.75.2/vfs/vfscommon/options.go), [directory/dirty-entry handling](https://github.com/rclone/rclone/blob/v1.75.2/vfs/dir.go), [RC refresh](https://github.com/rclone/rclone/blob/v1.75.2/vfs/rc.go) and [Windows mount/permission rules](https://github.com/rclone/rclone/blob/v1.75.2/cmd/mountlib/mount.md) on upgrades.
+Recheck the pinned rclone 1.76.0 [VFS options](https://github.com/rclone/rclone/blob/v1.76.0/vfs/vfscommon/options.go), [directory/dirty-entry handling](https://github.com/rclone/rclone/blob/v1.76.0/vfs/dir.go), [RC refresh](https://github.com/rclone/rclone/blob/v1.76.0/vfs/rc.go) and [Windows mount/permission rules](https://github.com/rclone/rclone/blob/v1.76.0/cmd/mountlib/mount.md) on upgrades.
 
 ## Document representation and virtual capacity
 

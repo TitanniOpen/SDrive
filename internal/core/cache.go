@@ -76,7 +76,7 @@ func verifyFileCacheMode(ctx context.Context, rpc RPC, c Connection) error {
 	return nil
 }
 
-// shortcut: these fields follow rclone v1.75.2; revalidate on engine upgrades.
+// shortcut: these fields follow rclone v1.76.0; revalidate on engine upgrades.
 func readCacheStats(ctx context.Context, rpc RPC, c Connection) (*UploadView, *uint64, error) {
 	var response struct {
 		ActiveWriters *int `json:"activeWriters"`

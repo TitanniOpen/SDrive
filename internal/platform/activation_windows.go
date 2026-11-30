@@ -33,7 +33,7 @@ func InstanceID(dir string) (string, error) {
 	return fmt.Sprintf("sdrive-%x", sha256.Sum256([]byte(user.User.Sid.String()+"|"+strings.ToLower(filepath.Clean(path))))), nil
 }
 
-// Wails beta.34's sender uses FindWindowW, which cannot find its message-only receiver.
+// Wails uses FindWindowW, which cannot find its message-only receiver.
 func ActivateInstance(id string) error {
 	user32 := windows.NewLazySystemDLL("user32.dll")
 	class, _ := windows.UTF16PtrFromString("wails-app-" + id + "-sic")

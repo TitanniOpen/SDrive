@@ -82,7 +82,7 @@ func TestNetworkFileAccounting(t *testing.T) {
 			if tc.name == "download" {
 				src, dst = remote, nil
 			}
-			tr := newTransferRemoteSize(GlobalStats(), "synthetic", 4, tc.checking, "", src, dst)
+			tr := newTransferRemoteSize(GlobalStats(), "synthetic", 4, tc.checking, "", src, dst, false)
 			acc := tr.Account(ctx, io.NopCloser(strings.NewReader("data")))
 			if tc.noNetwork {
 				acc.accountReadNoNetwork(4)
