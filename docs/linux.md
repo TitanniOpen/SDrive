@@ -33,7 +33,7 @@ Exit safely before replacing, upgrading or removing SDrive. The `.deb` refuses c
 
 ## Build and validation
 
-Install Go 1.26.11, Node.js 24 or later and the build dependencies:
+Install Go 1.26.12 and Node.js 26.15.1 LTS as pinned in `.node-version`. Then install the build dependencies and run the build.
 
 ```sh
 sudo apt install build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev dpkg-dev zip

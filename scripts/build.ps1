@@ -3,6 +3,8 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Push-Location $projectRoot
 try {
+    $nodeVersion = (Get-Content -LiteralPath '.node-version' -Raw).Trim()
+    if ((node --version) -cne "v$nodeVersion") { throw "Use Node.js $nodeVersion for this build." }
     & "$PSScriptRoot/bootstrap.ps1"
     $go = Join-Path $projectRoot '.tools/go/bin/go.exe'
     & $go test ./internal/core -run '^TestProductionURLLiteralsUseStructuredResources$' -count=1

@@ -22,14 +22,14 @@ jobs:
           Set-MpPreference -DisableRealtimeMonitoring $false
           for ($i = 0; $i -lt 30 -and !(Get-MpComputerStatus).RealTimeProtectionEnabled; $i++) { Start-Sleep 2 }
           if (!(Get-MpComputerStatus).RealTimeProtectionEnabled) { throw 'Microsoft Defender is not active' }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24.22.3'
+          node-version-file: .node-version
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: '1.26.11'
+          go-version: '1.26.12'
           cache-dependency-path: |
             go.sum
             scripts/engine-overlay/dependency-updates.sum

@@ -47,9 +47,9 @@ for (const binary of linux ? ["SDrive", "rclone"] : ["SDrive.exe", "rclone.exe"]
   }
 }
 // rclone's main-module source is not a dependency entry in its build info.
-records.set("github.com/rclone/rclone@v1.76.0", {
+records.set("github.com/rclone/rclone@v1.76.1", {
   path: "github.com/rclone/rclone",
-  version: "v1.76.0",
+  version: "v1.76.1",
 });
 const queue = [...records.entries()];
 let completed = 0;
@@ -109,7 +109,7 @@ await Promise.all(
         );
       record.sum = module.Sum;
       record.source = `https://proxy.golang.org/${record.path.replace(/[A-Z]/g, (c) => "!" + c.toLowerCase())}/@v/${record.version}.zip`;
-      if (id === "github.com/rclone/rclone@v1.76.0") {
+      if (id === "github.com/rclone/rclone@v1.76.1") {
         for (const nested of [
           "cmd/bisync/LICENSE.cjnaz",
           "cmd/serve/dlna/LICENSE.anacrolix",
