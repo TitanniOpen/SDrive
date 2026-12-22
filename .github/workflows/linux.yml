@@ -39,8 +39,13 @@ jobs:
             userns,
           }
           PROFILE
+          # Keep Moby's syscall filter, adding pivot_root only to the existing mount rule.
+          curl -fsSLo "$RUNNER_TEMP/default.json" https://raw.githubusercontent.com/moby/profiles/4b8214fc4971e06172938a1f1554ccff6647ee80/seccomp/default.json
+          echo "6416b47770785a41ac59073cdc77d9fe98517df2799dc83ef207e622de3053f6  $RUNNER_TEMP/default.json" | sha256sum -c -
+          jq '(.syscalls[] | select(.names | index("mount")) | .names) += ["pivot_root"]' "$RUNNER_TEMP/default.json" > "$RUNNER_TEMP/sdrive.json"
           mkdir -p "$HOME/go" "$HOME/.cache/go-build" "$HOME/.npm"
           docker run --rm --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=sdrive-ci \
+            --security-opt "seccomp=$RUNNER_TEMP/sdrive.json" \
             -v "$PWD:/work" -w /work -e "BUILD_UID=$(id -u)" \
             -v "$(go env GOROOT):/opt/go:ro" -v "$(dirname "$(dirname "$(command -v node)")"):/opt/node:ro" \
             -v "$HOME/go:/home/sdrive/go" -v "$HOME/.cache/go-build:/home/sdrive/.cache/go-build" \

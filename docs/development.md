@@ -44,7 +44,7 @@ The optional `TestSMBTransportNegotiationIntegration` requires `SDRIVE_TEST_SMB=
 
 Outputs in `bin/`: application, rclone, a per-user online installer, SDrive and rclone sources, licenses and `SHA256SUMS`. The installer includes sources and licenses. Local executables have no publisher digital signature.
 
-Windows installer packaging and the Linux build also regenerate `bin/Releases` through `scripts/release-assets.mjs`. Upload every file in that folder to the GitHub release: the available packages for the current version, `SDrive-<version>-windows-source.zip` and/or `SDrive-<version>-linux-source.zip`, shared `rclone-source.zip`, and a single `SHA256SUMS` using the final names. The script checks input and copied hashes, removes old release files, and includes the other platform when its current-version packages are present locally. Missing or inconsistent inputs fail packaging. Separate CI runners produce only their available platform; combine the build outputs locally and rerun `node scripts/release-assets.mjs windows` or `node scripts/release-assets.mjs linux` to prepare a combined upload folder. This command only stages existing packages; it does not rebuild them.
+Windows installer packaging and the Linux build regenerate `bin/Releases` through `scripts/release-assets.mjs`. This checks input and copied hashes, names each platform's sources, deduplicates the verified rclone archive and generates a single `SHA256SUMS`. Local builds stage available platforms. The release workflow requires both Windows and Linux packages from the same run.
 
 Individual checks:
 
@@ -64,7 +64,7 @@ Each execution builds its own executable and creates its own profile under `.too
 
 Build/startup/scenario failures and handled SIGINT/SIGTERM interrupts enter cleanup. Cleanup stops only the launched application's PID and descendants, closes the local fixture and removes that execution's profile/executable. It has finite deadlines/retries and reports cleanup failure as a failed smoke. Reports and synthetic screenshots remain in `.tools/check-results/ui-smoke/run-*`; profiles, DPAPI keys and raw application output are not published. Forced termination of the harness or the machine can bypass cleanup; any leftover directory is named in the run output. Never point the harness at a personal profile.
 
-The Windows workflow runs the native smoke as a required step after the build. Missing runtime, an unavailable graphical session, failed interaction and timeout fail the step; they never become successful skips. The hosted runner still needs to be validated by an actual workflow execution. Mounting remains separately opt-in and requires WinFsp.
+The Windows workflow requires the native smoke after the build. Missing runtime, an unavailable graphical session, failed interaction and timeout fail the step. Mounting remains separately opt-in and requires WinFsp.
 
 ```powershell
 node --test scripts/ui-smoke-runtime.test.mjs
@@ -72,6 +72,19 @@ node scripts/check-results.mjs
 ```
 
 `build.ps1 -Check` includes the harness regressions and records Go test events in `.tools/check-results/go-tests.jsonl`; packaging records the actual prerequisite signature tests separately in `signatures.jsonl`. The report distinguishes `passed`, `failed`, `skipped` (with the test's reason) and `not_run`. A passing signature parent cannot hide skipped component checks. Later packaging results supersede earlier results for the same signature test. Native smoke reports include every recorded local run, including deliberately injected failures; use their reasons to distinguish those experiments. The workflow always generates the summary and uploads only the summary, smoke result records and images, including on failure. Raw Go event files stay local. Local reports reflect the files currently present; CI uses a fresh checkout.
+
+## Release process
+
+Use `develop` for daily work. The Development workflow checks the frontend, Go packages and build scripts on every push and pull request to this branch. Run `gh workflow run release.yml --ref develop` for a full rehearsal without creating a tag or release. It builds the online installer, runs Defender and WebView2 checks, and tests the Linux packages on Ubuntu 24.04 and Debian 13, including FUSE, X11 and Wayland. Ubuntu supplies the baseline packages. Temporary distributions expire after one day and Windows test evidence after seven days.
+
+1. Update [the draft](releases/unreleased.md) with each user-facing change. When preparing a release, compare it with the changes since the last release. Use English sections such as Added, Improved, Fixed and Upgrade notes as applicable.
+2. On `develop`, increase the stable three-part version and set the release date in `frontend/package.json`. Update both version fields in the lockfile. Move the reviewed notes to `docs/releases/<version>.md` and reset the draft to its heading. Keep the versioned notes current while the PR is open.
+3. Open a PR from this repository's `develop` to `master`. Review the exact notes and the full validation results. Protect `master` with the GitHub Actions check **Release readiness**, an up-to-date branch and a required PR. Restrict merges to `@anderbytes` and apply the rules to administrators.
+4. Only the maintainer's merge authorizes publication. The workflow rebuilds the merged commit, verifies both distributions, uploads a draft and checks all seven remote digests before publishing the tag `<version>` and release `v<version>`. Do not create tags manually. After publication, bring `master` back into `develop` before the next release PR.
+
+If an upload fails, the maintainer can rerun the failed job of the original merge while its artifacts are available. Only matching files on the workflow's own draft can be reused. A changed target, conflicting draft, different checksum or existing tag blocks publication. Inspect any mismatch before retrying. A manual rehearsal cannot resume publication.
+
+## Settings and key checks
 
 Settings and key regressions can be run without mounting drives or changing the Windows startup registry:
 

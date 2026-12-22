@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { prepareReleaseAssets } from './release-assets.mjs';
+import { publishRelease } from './release.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 
@@ -78,4 +79,51 @@ test('online-only Windows manifests omit stale offline packages from the release
   await writeFile(path.join(root, 'bin/SDrive-1.2.3-offline-setup.exe'), 'stale legacy package');
   const releases = await prepareReleaseAssets(root, 'windows');
   assert.deepEqual((await readdir(releases)).sort(), ['SDrive-1.2.3-setup.exe', 'SDrive-1.2.3-windows-source.zip', 'rclone-source.zip', 'SHA256SUMS'].sort());
+});
+
+test('a partial release stays private and only matching uploads can resume once', async t => {
+  const root = await fixture(t, ['windows', 'linux']);
+  const releases = await prepareReleaseAssets(root, 'windows');
+  let draft, tag, uploads = 0, master = 'merged';
+  const request = async (route, method = 'GET', body) => {
+    if (route === 'git/ref/heads/master') return { object: { sha: master } };
+    if (route === 'git/ref/tags/1.2.3') return tag ?? null;
+    if (route.startsWith('releases?')) return draft ? [structuredClone(draft)] : [];
+    if (route === 'releases' && method === 'POST') {
+      assert(!draft);
+      assert.deepEqual(body, { tag_name: '1.2.3', name: 'v1.2.3', target_commitish: 'merged', body: 'Approved notes', draft: true });
+      draft = { ...body, id: 42, author: { login: 'github-actions[bot]' }, assets: [] };
+      return structuredClone(draft);
+    }
+    if (route.startsWith('releases/42/assets?name=') && method === 'POST') {
+      if (++uploads === 3) throw new Error('Interrupted upload');
+      const name = route.split('=')[1];
+      draft.assets.push({ name, state: 'uploaded', digest: 'sha256:' + hash(await body.bytes()) });
+      return;
+    }
+    assert.equal(route, 'releases/42');
+    if (method === 'PATCH') {
+      assert.equal(draft.assets.length, 7);
+      assert.deepEqual(body, { draft: false });
+      tag = { object: { sha: 'merged' } };
+      draft.draft = false;
+    }
+    return structuredClone(draft);
+  };
+  const publish = () => publishRelease(releases, '1.2.3', 'merged', 'Approved notes', request);
+  await assert.rejects(publish(), /Interrupted upload/);
+  assert.equal(draft.draft, true);
+  const { digest } = draft.assets[0];
+  draft.assets[0].digest = 'sha256:bad';
+  await assert.rejects(publish(), /Remote checksum mismatch/);
+  draft.assets[0].digest = digest;
+  master = 'another commit';
+  await assert.rejects(publish(), /Superseded merge/);
+  master = 'merged';
+  await publish();
+  assert.equal(draft.draft, false);
+  assert.equal(uploads, 8);
+  await assert.rejects(publish(), /Tag already exists/);
+  await writeFile(path.join(releases, 'SDrive-1.2.3-setup.exe'), 'tampered');
+  await assert.rejects(publish(), /Release checksums do not match/);
 });
