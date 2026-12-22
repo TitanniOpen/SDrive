@@ -10,7 +10,7 @@ chgrp sdrive /dev/fuse
 chmod g+rw /dev/fuse
 runuser -u sdrive -- env PATH="$PATH" dbus-run-session -- bash -ec '
   printf "\n" | gnome-keyring-daemon --unlock --components=secrets
-  bwrap --unshare-user --ro-bind / / true
+  bwrap --unshare-user --unshare-pid --ro-bind / / --proc /proc true
   bash scripts/build-linux.sh --check
 '
 dpkg -i bin/linux-amd64/*.deb
