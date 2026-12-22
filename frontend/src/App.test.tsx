@@ -2879,6 +2879,19 @@ test("saved size units update displayed sizes without editing the connection", a
 });
 
 
+test("opening Configuration before the next snapshot preserves the newly saved theme", async () => {
+  render(<App />);
+  await openPreferences("Customize");
+  vi.mocked(api.snapshot).mockImplementation(() => new Promise(() => {}));
+  fireEvent.change(screen.getByLabelText("Theme"), { target: { value: "light" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await openPreferences();
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(api.settings).toHaveBeenCalledTimes(2));
+  expect(api.settings).toHaveBeenLastCalledWith(expect.objectContaining({ theme: "light" }));
+});
+
 test("customization and configuration expose separate categories and cache stays in the footer", async () => {
   render(<App />);
   await openPreferences("Customize");

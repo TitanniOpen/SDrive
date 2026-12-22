@@ -480,7 +480,10 @@ function AppContent({ onLocked }: { onLocked: () => void }) {
       )}
       {settings && data && (
         <Preferences
-          onSaved={() => setSidebarOverride(false)}
+          onSaved={saved => {
+            setData(current => current && { ...current, settings: saved });
+            setSidebarOverride(false);
+          }}
           section={settings}
           data={data}
           onRefresh={refresh}
