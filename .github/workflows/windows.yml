@@ -1,19 +1,38 @@
 name: Windows
 on:
-  push:
-  pull_request:
+  workflow_call:
 permissions:
   contents: read
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2025
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enable Defender on the disposable runner
+        shell: pwsh
+        run: |
+          if ('${{ runner.environment }}' -ne 'github-hosted') { throw 'Expected a hosted runner' }
+          $drive = [IO.Path]::GetPathRoot($env:GITHUB_WORKSPACE)
+          foreach ($path in (Get-MpPreference).ExclusionPath) {
+            if ($path -eq $drive -or $path -eq $drive.TrimEnd('\')) { Remove-MpPreference -ExclusionPath $path }
+          }
+          Set-MpPreference -DisableRealtimeMonitoring $false
+          for ($i = 0; $i -lt 30 -and !(Get-MpComputerStatus).RealTimeProtectionEnabled; $i++) { Start-Sleep 2 }
+          if (!(Get-MpComputerStatus).RealTimeProtectionEnabled) { throw 'Microsoft Defender is not active' }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24.22.3'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.11'
+          cache-dependency-path: |
+            go.sum
+            scripts/engine-overlay/dependency-updates.sum
       - name: Build, tests, self-check and installer
         shell: pwsh
         run: ./scripts/build.ps1 -Check -Installer
@@ -54,6 +73,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: SDrive-check-results
+          retention-days: 7
           if-no-files-found: warn
           include-hidden-files: true
           path: |
@@ -74,6 +94,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: SDrive-windows-x64
+          retention-days: 1
           if-no-files-found: error
           path: |
             bin/SDrive-${{ steps.package.outputs.version }}-setup.exe

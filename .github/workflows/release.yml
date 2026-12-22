@@ -1,0 +1,82 @@
+name: Release
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, edited, ready_for_review, closed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.action == 'closed' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.event.action != 'closed' }}
+
+jobs:
+  candidate:
+    if: github.event.action != 'closed' || github.event.pull_request.merged
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require the local develop branch
+        env:
+          SOURCE: ${{ github.head_ref || github.ref_name }}
+          SOURCE_ID: ${{ github.event.pull_request.head.repo.id || github.repository_id }}
+        run: |
+          test "$SOURCE" = develop
+          test "$SOURCE_ID" = "$GITHUB_REPOSITORY_ID"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.22.3'
+      - name: Check release request
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release.mjs check
+  windows:
+    needs: candidate
+    uses: ./.github/workflows/windows.yml
+  linux:
+    needs: candidate
+    uses: ./.github/workflows/linux.yml
+  assemble:
+    needs: [windows, linux]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.22.3'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: SDrive-windows-x64
+          path: bin
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: SDrive-linux-amd64
+          path: bin/linux-amd64
+      - name: Verify and combine the packages
+        run: |
+          node scripts/release-assets.mjs windows
+          cd bin/Releases
+          test "$(wc -l < SHA256SUMS)" -eq 6
+          sha256sum --check SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: SDrive-release
+          path: bin/Releases/
+          retention-days: 1
+          if-no-files-found: error
+  ready:
+    name: ${{ github.event_name == 'pull_request' && github.event.action != 'closed' && 'Release readiness' || 'Distribution checks' }}
+    if: always() && github.event_name == 'pull_request' && github.event.action != 'closed'
+    needs: [candidate, windows, linux, assemble]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require all platforms and the combined distribution
+        run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" = false

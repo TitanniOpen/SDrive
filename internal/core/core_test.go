@@ -353,13 +353,8 @@ func TestUnmountChecksDurableDirtyFiles(t *testing.T) {
 	if !s.mounted[c.ID] || !s.store.Connections[0].Recovery {
 		t.Fatal("recovery state lost")
 	}
-	root := filepath.Join(s.dataPath(), "vfsMeta", "sd_"+c.Remote)
-	if err := os.MkdirAll(root, 0700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(root, "file"), []byte(`{"Dirty":true}`), 0600); err != nil {
-		t.Fatal(err)
-	}
+	data := "pending upload"
+	cacheFixture(t, s, c, `{"Dirty":true}`, &data)
 	n, err := s.cachedPending(context.Background(), c)
 	if err != nil || n != 1 {
 		t.Fatalf("pending files: %d %v", n, err)

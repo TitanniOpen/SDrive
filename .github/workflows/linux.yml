@@ -1,57 +1,60 @@
 name: Linux
 on:
-  push:
-  pull_request:
+  workflow_call:
+
 permissions:
   contents: read
+
 jobs:
   build:
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         image: ['ubuntu:24.04', 'debian:13']
-    container:
-      image: ${{ matrix.image }}
-      options: --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=unconfined
     steps:
-      - name: Install build and native test dependencies
-        run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y git ca-certificates build-essential pkg-config libgtk-4-dev libwebkitgtk-6.0-dev dpkg-dev zip fuse3 xdg-utils dbus-x11 gnome-keyring libsecret-tools xvfb xauth weston procps zenity desktop-file-utils
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24.22.3'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.26.11'
-          cache: false
-      - name: Build, keyring, FUSE and native X11/Wayland checks
-        shell: bash
+          cache-dependency-path: |
+            go.sum
+            scripts/engine-overlay/dependency-updates.sum
+      - name: Build, test WebKit and FUSE, install and remove the package
+        env:
+          IMAGE: ${{ matrix.image }}
         run: |
-          useradd --create-home --uid 1001 sdrive
-          chown -R sdrive:sdrive "$GITHUB_WORKSPACE"
-          chmod a+rw /dev/fuse
-          chmod +x scripts/build-linux.sh scripts/test-linux.sh
-          runuser -u sdrive -- env PATH="$PATH" HOME=/home/sdrive GOPATH=/home/sdrive/go GOCACHE=/home/sdrive/.cache/go-build dbus-run-session -- bash -c '
-            printf "\n" | gnome-keyring-daemon --unlock --components=secrets
-            ./scripts/build-linux.sh --check
-          '
-      - name: Verify package installation and removal
-        shell: bash
-        run: |
-          dpkg -i bin/linux-amd64/*.deb
-          desktop-file-validate /usr/share/applications/org.sdrive.SDrive.desktop
-          runuser -u sdrive -- dbus-run-session -- bash -c '
-            printf "\n" | gnome-keyring-daemon --unlock --components=secrets
-            /usr/lib/sdrive/SDrive --self-check
-          '
-          dpkg --remove sdrive
-          cd bin/linux-amd64
-          sha256sum -c SHA256SUMS
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          # WebKit's bubblewrap needs user namespaces inside the disposable container.
+          sudo apparmor_parser -r <<'PROFILE'
+          abi <abi/4.0>,
+          profile sdrive-ci flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+          mkdir -p "$HOME/go" "$HOME/.cache/go-build" "$HOME/.npm"
+          docker run --rm --device /dev/fuse --cap-add SYS_ADMIN --security-opt apparmor=sdrive-ci \
+            -v "$PWD:/work" -w /work -e "BUILD_UID=$(id -u)" \
+            -v "$(go env GOROOT):/opt/go:ro" -v "$(dirname "$(dirname "$(command -v node)")"):/opt/node:ro" \
+            -v "$HOME/go:/home/sdrive/go" -v "$HOME/.cache/go-build:/home/sdrive/.cache/go-build" \
+            -v "$HOME/.npm:/home/sdrive/.npm" "$IMAGE" bash scripts/ci-linux.sh
+      - name: Upload Ubuntu distribution
+        if: matrix.image == 'ubuntu:24.04'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: SDrive-linux-amd64-${{ strategy.job-index }}
+          name: SDrive-linux-amd64
+          retention-days: 1
           if-no-files-found: error
-          path: bin/linux-amd64/
+          path: |
+            bin/linux-amd64/*.deb
+            bin/linux-amd64/*.tar.gz
+            bin/linux-amd64/SDrive-source.zip
+            bin/linux-amd64/rclone-source.zip
+            bin/linux-amd64/SHA256SUMS
