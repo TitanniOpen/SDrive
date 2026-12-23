@@ -82,7 +82,9 @@ Use `develop` for daily work. The Development workflow checks the frontend, Go p
 3. Open a PR from this repository's `develop` to `master`. Review the exact notes and the full validation results. Protect `master` with the GitHub Actions check **Release readiness**, an up-to-date branch and a required PR. Restrict merges to `@anderbytes` and apply the rules to administrators.
 4. Only the maintainer's merge authorizes publication. The workflow rebuilds the merged commit, verifies both distributions, uploads a draft and checks all seven remote digests before publishing the tag `<version>` and release `v<version>`. Do not create tags manually. After publication, bring `master` back into `develop` before the next release PR.
 
-If an upload fails, the maintainer can rerun the failed job of the original merge while its artifacts are available. Only matching files on the workflow's own draft can be reused. A changed target, conflicting draft, different checksum or existing tag blocks publication. Inspect any mismatch before retrying. A manual rehearsal cannot resume publication.
+Windows packaging retries HTTP errors up to twice when downloading WinFsp, its license or WebView2. The default retry interval is five seconds. A checksum, signature or publisher mismatch stops packaging immediately.
+
+If a download or upload fails after the merge, the maintainer can select **Re-run failed jobs** on the original merge run while its artifacts are available. This preserves the approved commit and reruns dependent jobs without a new PR. Only matching files on the workflow's own draft can be reused. A changed target, conflicting draft, different checksum or existing tag blocks publication. Inspect any mismatch before retrying. A manual rehearsal cannot resume publication.
 
 ## Settings and key checks
 
