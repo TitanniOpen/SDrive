@@ -10,7 +10,9 @@ To validate a provider, follow the [matrix and checklist](provider-validation.md
 
 When updating rclone, check the field catalog, authentication question protocol, mount options and the cache `Dirty` metadata reader. Run the real self-check, tests and recovery checklist. Do not remove that reader without replacing its protection for files still open for writing.
 
-CI builds for Windows, runs tests and produces artifacts. It does not access real accounts, publish releases or hold provider secrets. Maintainers can add code signing and publishing later.
+Target `develop` for contributions. Include a short English entry in [the draft release notes](releases/unreleased.md) with each user-visible change. Describe what changed for users and any steps they need to take. Consolidate related entries. Leave internal-only changes out of the notes.
+
+Development checks run on pushes and PRs to `develop`. Full Windows and Linux validation runs on demand and for releases. The [release process](development.md#release-process) reserves `master` for reviewed releases. CI uses synthetic fixtures and has no provider secrets.
 
 With WinFsp installed, the mount integration test uses only a temporary folder and a free drive letter. In PowerShell:
 

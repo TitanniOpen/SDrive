@@ -91,9 +91,9 @@ The online installer includes SDrive and rclone and downloads WinFsp/WebView2 on
 
 Only the official WinFsp MSI requests elevation. SDrive and downloads run as the regular user. Uninstalling SDrive does not remove shared components. Installer-requested restarts are communicated, never forced.
 
-SDrive builds rclone 1.76.0 with Go 1.26.11 and the local engine overlays. This Go release includes the fixes for [GO-2026-6809](https://pkg.go.dev/vuln/GO-2026-6809) and [GO-2026-6859](https://pkg.go.dev/vuln/GO-2026-6859).
+SDrive builds [rclone 1.76.1](https://rclone.org/changelog/#v1-76-1-2026-12-09) with Go 1.26.12 and the local engine overlays. This Go release fixes [HTTPS proxy connection reuse](https://pkg.go.dev/vuln/GO-2026-7049). The engine also pins `golang.org/x/net` v0.65.0 for the [hostname processing](https://pkg.go.dev/vuln/GO-2026-7051) and [HTTP trailer handling](https://pkg.go.dev/vuln/GO-2026-7052) fixes.
 
-Run `govulncheck` on the app sources and both binaries. For engine source analysis on Windows, use the prepared engine module and overlay with the `cmount` tag, as in `scripts/bootstrap.ps1`. Binary analysis identifies linked symbols. Investigate source call paths and enabled backends to assess the conditions in a report.
+Run `govulncheck` on the app sources and both binaries. For engine package analysis on Windows, use `-scan=package` with the prepared module, overlay and `cmount` tag from `scripts/bootstrap.ps1`. Symbol analysis of engine sources requires materializing the overlaid files in a separate copy. Binary analysis identifies linked symbols. Investigate source call paths and enabled backends to assess the conditions in a report.
 
 Never submit configuration dumps, tokens, keys, passwords, SAS URLs, cache directories or user files in issues. For suspected vulnerabilities, use a private repository advisory when available; in public issues, report only that a problem exists, without sensitive data or exploitation details.
 

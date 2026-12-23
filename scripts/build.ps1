@@ -3,6 +3,8 @@ $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Push-Location $projectRoot
 try {
+    $nodeVersion = (Get-Content -LiteralPath '.node-version' -Raw).Trim()
+    if ((node --version) -cne "v$nodeVersion") { throw "Use Node.js $nodeVersion for this build." }
     & "$PSScriptRoot/bootstrap.ps1"
     $go = Join-Path $projectRoot '.tools/go/bin/go.exe'
     & $go test ./internal/core -run '^TestProductionURLLiteralsUseStructuredResources$' -count=1
@@ -18,8 +20,8 @@ try {
     } finally { Pop-Location }
     if ($Check) {
         & "$PSScriptRoot/engine-overlay.ps1" -Test | Out-Host
-        node --test scripts/ui-smoke-runtime.test.mjs scripts/check-help-links.test.mjs
-        if ($LASTEXITCODE) { throw 'Native smoke harness tests failed' }
+        node --test "scripts/*.test.mjs"
+        if ($LASTEXITCODE) { throw 'Build and release script tests failed' }
         New-Item -ItemType Directory -Force -Path '.tools/check-results' | Out-Null
         & $go test -json ./... | Tee-Object -FilePath '.tools/check-results/go-tests.jsonl' | ForEach-Object {
             $event = $_ | ConvertFrom-Json

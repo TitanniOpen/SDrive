@@ -23,7 +23,7 @@ export function Preferences({
   onRefresh,
   onClose,
 }: {
-  onSaved?: () => void;
+  onSaved?: (saved: Settings) => void;
   section?: "Customize" | "Configuration";
   data: Snapshot;
   onRefresh: () => Promise<void>;
@@ -75,7 +75,7 @@ export function Preferences({
             try {
               if (proxyDirty) await api.saveProxy(proxy);
               await api.settings(settings);
-              onSaved?.();
+              onSaved?.(settings);
               setTheme(settings.theme);
               setDensity(settings.density || "balanced");
               setDensityPreview(undefined);

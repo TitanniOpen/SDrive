@@ -2,12 +2,12 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || { echo 'Linux x64 is required.' >&2; exit 1; }
-export GOTOOLCHAIN=go1.26.11
+export GOTOOLCHAIN=go1.26.12
 for command in go node npm pkg-config gcc dpkg-deb dpkg-shlibdeps zip; do
   command -v "$command" >/dev/null || { echo "Missing build tool: $command" >&2; exit 1; }
 done
 pkg-config --exists gtk4 webkitgtk-6.0
-[[ $(node -p 'Number(process.versions.node.split(".")[0])') -ge 24 ]]
+[[ $(node --version) == "v$(<.node-version)" ]] || { echo "Use Node.js $(<.node-version) for this build." >&2; exit 1; }
 output="$PWD/bin/linux-amd64"
 mkdir -p "$output"
 (cd frontend && npm ci && npm run build)
@@ -78,7 +78,7 @@ dpkg-deb --root-owner-group --build "$stage/deb" "$output/SDrive-$version-linux-
 tar -C "$stage/portable" -czf "$output/SDrive-$version-linux-amd64.tar.gz" .
 # Explicit source roots include new files, without distributing local backlog notes.
 rm -f -- "$output/SDrive-source.zip"
-zip -qr "$output/SDrive-source.zip" ./*.go go.mod go.sum assets cmd internal tests frontend/src frontend/index.html frontend/package.json frontend/package-lock.json frontend/tsconfig.json frontend/vitest.config.ts scripts docs installer LICENSE README.md THIRD_PARTY_NOTICES.md .github .gitignore .editorconfig .gitattributes
+zip -qr "$output/SDrive-source.zip" ./*.go go.mod go.sum assets cmd internal tests frontend/src frontend/index.html frontend/package.json frontend/package-lock.json frontend/tsconfig.json frontend/vitest.config.ts scripts docs installer LICENSE README.md THIRD_PARTY_NOTICES.md .github .gitignore .editorconfig .gitattributes .node-version
 (cd "$output" && sha256sum SDrive rclone "SDrive-$version-linux-amd64.deb" "SDrive-$version-linux-amd64.tar.gz" SDrive-source.zip rclone-source.zip > SHA256SUMS && sha256sum -c SHA256SUMS)
 node scripts/release-assets.mjs linux
 echo "Linux distribution ready at $output"

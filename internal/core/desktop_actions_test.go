@@ -37,6 +37,8 @@ func TestExplorerOpensOncePerSuccessfulMountAndNeverFromSnapshots(t *testing.T) 
 				return map[string]any{}, nil
 			}}
 			s := testService(t, rpc)
+			s.mountAvailable = func() bool { return true }
+			s.driveUsed = func(string) bool { return false }
 			c := testConnection()
 			c.Recovery = false
 			s.store.Connections = []Connection{c}

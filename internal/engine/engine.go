@@ -21,7 +21,7 @@ import (
 	"sdrive/internal/diagnostics"
 )
 
-const Version = "v1.76.0"
+const Version = "v1.76.1"
 
 type Engine struct {
 	url, user, password string

@@ -10,9 +10,9 @@ const output = path.join(root, ".tools/engine-overlay-linux");
 const go = process.env.SDRIVE_GO || "go";
 const run = (args, cwd = root) => execFileSync(go, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
 mkdirSync(output, { recursive: true });
-const rclone = JSON.parse(run(["mod", "download", "-json", "github.com/rclone/rclone@v1.76.0"]));
+const rclone = JSON.parse(run(["mod", "download", "-json", "github.com/rclone/rclone@v1.76.1"]));
 const smb = JSON.parse(run(["mod", "download", "-json", "github.com/cloudsoda/go-smb2@v0.0.0-20260918041005-0c5d69b69701"]));
-if (rclone.Sum !== "h1:Gabl7KmhxyOXyMtFNA/s6wZ3LZ/2x0NP7xZLNEW3Guo=") throw Error("Invalid rclone source checksum");
+if (rclone.Sum !== "h1:YreBBzOylSemPwtocvA9+Y1L3W6NbUrLoqqYk4MH2GY=") throw Error("Invalid rclone source checksum");
 const expected = readFileSync(path.join(rclone.Dir, "go.sum"), "utf8").split("\n").find(line => line.startsWith(`github.com/cloudsoda/go-smb2 ${smb.Version} `))?.split(" ")[2];
 if (!expected || smb.Sum !== expected) throw Error("Invalid SMB source checksum");
 const rcloneDir = path.join(output, `rclone-${rclone.Version}`), smbDir = path.join(output, `go-smb2-${smb.Version}`);
@@ -52,6 +52,6 @@ if (process.argv.includes("--test")) {
 }
 const binary = path.join(root, ".tools/rclone/rclone");
 mkdirSync(path.dirname(binary), { recursive: true });
-run(["build", "-mod=readonly", "-modfile", modFile, "-overlay", overlay, "-trimpath", "-ldflags", "-s -w -X github.com/rclone/rclone/fs.Version=v1.76.0", "-o", binary, "."], rcloneDir);
+run(["build", "-mod=readonly", "-modfile", modFile, "-overlay", overlay, "-trimpath", "-ldflags", "-s -w -X github.com/rclone/rclone/fs.Version=v1.76.1", "-o", binary, "."], rcloneDir);
 writeFileSync(path.join(root, ".tools/rclone/build.json"), JSON.stringify({ sourceSum: rclone.Sum, overlayDigest: digest.digest("hex"), compiler: run(["env", "GOVERSION"]).trim(), sha256: createHash("sha256").update(readFileSync(binary)).digest("hex") }, null, 2));
 console.log("Verified Linux engine ready.");

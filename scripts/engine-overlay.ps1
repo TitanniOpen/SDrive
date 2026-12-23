@@ -5,8 +5,8 @@ $go = Join-Path $projectRoot '.tools/go/bin/go.exe'
 $overlayRoot = Join-Path $PSScriptRoot 'engine-overlay'
 $output = Join-Path $projectRoot '.tools/engine-overlay'
 New-Item -ItemType Directory -Force -Path $output | Out-Null
-$rclone = & $go -C $projectRoot mod download -json 'github.com/rclone/rclone@v1.76.0' | ConvertFrom-Json
-if ($LASTEXITCODE -or $rclone.Sum -cne 'h1:Gabl7KmhxyOXyMtFNA/s6wZ3LZ/2x0NP7xZLNEW3Guo=') { throw 'Invalid rclone source checksum' }
+$rclone = & $go -C $projectRoot mod download -json 'github.com/rclone/rclone@v1.76.1' | ConvertFrom-Json
+if ($LASTEXITCODE -or $rclone.Sum -cne 'h1:YreBBzOylSemPwtocvA9+Y1L3W6NbUrLoqqYk4MH2GY=') { throw 'Invalid rclone source checksum' }
 $smb = & $go -C $projectRoot mod download -json 'github.com/cloudsoda/go-smb2@v0.0.0-20260918041005-0c5d69b69701' | ConvertFrom-Json
 if ($LASTEXITCODE) { throw 'Could not retrieve pinned SMB sources' }
 $expectedSum = Select-String -LiteralPath (Join-Path $rclone.Dir 'go.sum') -Pattern '^github.com/cloudsoda/go-smb2 v0.0.0-20260918041005-0c5d69b69701 '

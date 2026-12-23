@@ -4,7 +4,7 @@ import { access, copyFile, mkdir, mkdtemp, readFile, rename, rm, writeFile } fro
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-async function checksum(file) {
+export async function checksum(file) {
   const hash = createHash('sha256');
   for await (const chunk of createReadStream(file)) hash.update(chunk);
   return hash.digest('hex');

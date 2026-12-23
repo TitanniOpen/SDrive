@@ -60,8 +60,10 @@ await runSmoke(async ({ page, dav, child, exited, artifacts, profile }) => {
     await page.getByLabel("Connection type").locator("option").count(),
     12,
   );
-  assert.equal(await page.getByRole("tab", { name: "Basic", exact: true }).getAttribute("aria-selected"), "true");
-  await page.getByRole("tab", { name: "Advanced", exact: true }).click();
+  const advanced = page.getByRole("switch", { name: "Advanced", exact: true });
+  assert.equal(await advanced.isChecked(), false);
+  await advanced.press("Space");
+  assert.equal(await advanced.isChecked(), true);
   assert.equal(await page.getByLabel("Connection type").locator("option").count(), 8);
   await page.getByText("These connections require additional setup.", { exact: false }).waitFor();
   await page.getByLabel("Connection type").selectOption("drive");
@@ -75,8 +77,8 @@ await runSmoke(async ({ page, dav, child, exited, artifacts, profile }) => {
   await page.getByText("Register your own Yandex OAuth application", { exact: false }).waitFor();
   assert.equal(await page.getByLabel("Client ID").getAttribute("required"), "");
   await page.getByRole("button", { name: "Back", exact: true }).click();
-  await page.getByRole("tab", { name: "Advanced", exact: true }).press("Home");
-  assert.equal(await page.getByRole("tab", { name: "Basic", exact: true }).getAttribute("aria-selected"), "true");
+  await advanced.press("Space");
+  assert.equal(await advanced.isChecked(), false);
   await page.getByLabel("Connection type").selectOption("webdav");
   await page.getByLabel("Mount into").selectOption("folder");
   await page.getByRole("textbox", { name: "Local mount folder", exact: true }).fill(path.join(artifacts, "new-mount"));
@@ -101,7 +103,7 @@ await runSmoke(async ({ page, dav, child, exited, artifacts, profile }) => {
   await bandwidth.fill("0");
   await page.getByRole("group", { name: "Connection security", exact: true }).waitFor();
   await page
-    .getByRole("checkbox", { name: "Allow unencrypted connection (HTTP / FTP)", exact: true })
+    .getByRole("switch", { name: "Allow unencrypted connection (HTTP / FTP)", exact: true })
     .check();
   await page
     .getByRole("button", { name: "Continue", exact: true })
@@ -194,14 +196,13 @@ await runSmoke(async ({ page, dav, child, exited, artifacts, profile }) => {
     await page.getByRole("button", { name: "Cancel", exact: true }).click();
   }
   await page.getByRole("dialog").waitFor({ state: "hidden" });
-  await page
-    .getByRole("button", { name: /Preferences/ })
-    .click();
-  await page
-    .getByRole("heading", { name: "Preferences", exact: true })
-    .waitFor();
-  assert.equal(await page.getByRole("tab", { name: "General", exact: true }).getAttribute("aria-selected"), "true");
-  await page.getByRole("tab", { name: "General", exact: true }).press("ArrowDown");
+  const customize = page.getByRole("button", { name: "Customize", exact: true });
+  const configuration = page.getByRole("button", { name: "Configuration", exact: true });
+  await customize.click();
+  await page.getByRole("dialog", { name: "Customize", exact: true }).waitFor();
+  await page.getByRole("tab", { name: "Appearance", exact: true }).press("ArrowDown");
+  assert.equal(await page.getByRole("tab", { name: "Drive cards", exact: true }).getAttribute("aria-selected"), "true");
+  await page.getByRole("tab", { name: "Drive cards", exact: true }).press("ArrowUp");
   assert.equal(await page.getByRole("tab", { name: "Appearance", exact: true }).getAttribute("aria-selected"), "true");
   await page.emulateMedia({ colorScheme: "light" });
   await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
@@ -212,18 +213,18 @@ await runSmoke(async ({ page, dav, child, exited, artifacts, profile }) => {
   await verifySectionNavigation(page, "Preferences categories");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
   await page.screenshot({ path: path.join(artifacts, "preferences-dark.png") });
-  await page.getByRole("dialog", { name: "Preferences", exact: true }).press("Escape");
+  await page.getByRole("dialog", { name: "Customize", exact: true }).press("Escape");
   await page.getByRole("dialog").waitFor({ state: "hidden" });
   await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
-  await page.getByRole("button", { name: /Preferences/ }).click();
+  await customize.click();
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
   assert.equal(await page.getByLabel("Theme", { exact: true }).inputValue(), "system");
   await page.emulateMedia({ colorScheme: "dark" });
   await page.waitForFunction(() => document.documentElement.dataset.theme === "dark");
   await page.getByLabel("Theme", { exact: true }).selectOption("light");
   await page.waitForFunction(() => document.documentElement.dataset.theme === "light");
-  await page.getByRole("tab", { name: "Appearance", exact: true }).press("ArrowUp");
-  await page.getByRole("tab", { name: "General", exact: true }).press("ArrowDown");
+  await page.getByRole("tab", { name: "Appearance", exact: true }).press("ArrowDown");
+  await page.getByRole("tab", { name: "Drive cards", exact: true }).press("ArrowUp");
   await page.emulateMedia({ forcedColors: "active" });
   assert.equal(await page.getByRole("tab", { name: "Appearance", exact: true }).evaluate((element) => getComputedStyle(element).outlineStyle), "solid");
   await verifySectionNavigation(page, "Preferences categories");
@@ -233,6 +234,9 @@ await runSmoke(async ({ page, dav, child, exited, artifacts, profile }) => {
   await verifySectionNavigation(page, "Preferences categories");
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
   await page.screenshot({ path: path.join(artifacts, "preferences-light.png") });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await configuration.click();
+  assert.equal(await page.getByRole("tab", { name: "General", exact: true }).getAttribute("aria-selected"), "true");
   await page.getByRole("tab", { name: "Cache", exact: true }).click();
   await page.getByLabel("Cache target per connection (GiB)").fill("9");
   await page.getByRole("button", { name: "Restore cache size", exact: true }).click();
@@ -258,12 +262,11 @@ await runSmoke(async ({ page, dav, child, exited, artifacts, profile }) => {
     .getByRole("button", { name: "Save", exact: true })
     .click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
-  await page
-    .getByRole("button", { name: /Preferences/ })
-    .click();
-  await page.getByLabel("Language").selectOption("pt-BR");
-  await page.getByRole("tab", { name: "Appearance", exact: true }).click();
+  await customize.click();
   assert.equal(await page.getByLabel("Theme", { exact: true }).inputValue(), "light");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await configuration.click();
+  await page.getByLabel("Language").selectOption("pt-BR");
   await page.getByRole("tab", { name: "Cache", exact: true }).click();
   assert.equal(await page.getByLabel("Cache retention after last access (hours)").inputValue(), "48");
   assert.equal(await page.getByLabel("Upload delay after last use (seconds)").inputValue(), "0");
@@ -274,16 +277,15 @@ await runSmoke(async ({ page, dav, child, exited, artifacts, profile }) => {
     .getByRole("heading", { name: "Minhas unidades", exact: true })
     .waitFor();
   assert.equal(await page.locator("html").getAttribute("lang"), "pt-BR");
-  await page
-    .getByRole("button", { name: /Preferências/ })
-    .click();
+  await page.getByRole("button", { name: "Personalização", exact: true }).click();
+  assert.equal(await page.getByLabel("Tema").inputValue(), "light");
+  assert.equal(await page.getByLabel("Mostrar ícones de serviço nas letras de unidade", { exact: true }).isChecked(), false);
+  await page.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await page.getByRole("button", { name: "Configuração", exact: true }).click();
   await verifySectionNavigation(page, "Categorias de preferências");
   assert.equal(await page.getByLabel("Idioma").inputValue(), "pt-BR");
   assert.equal(await page.getByLabel("Abrir o Explorer após conectar", { exact: true }).count(), 0);
-  await page.getByRole("tab", { name: "Aparência", exact: true }).click();
-  assert.equal(await page.getByLabel("Tema").inputValue(), "light");
-  assert.equal(await page.getByLabel("Mostrar ícones de serviço nas letras de unidade", { exact: true }).isChecked(), false);
-  await page.getByRole("tab", { name: "Configuração", exact: true }).click();
+  await page.getByRole("tab", { name: "Exportar/Importar", exact: true }).click();
   assert.equal(await page.getByRole("button", { name: "Exportar configuração", exact: true }).isVisible(), true);
   await page.getByRole("tab", { name: "Cache", exact: true }).click();
   await page.getByRole("button", { name: "Restaurar tamanho do cache", exact: true }).waitFor();
@@ -300,7 +302,7 @@ await runSmoke(async ({ page, dav, child, exited, artifacts, profile }) => {
   assert.equal(await page.locator("html").getAttribute("lang"), "en");
   for (const language of ["es", "fr", "de", "it", "zh-CN"]) {
     const catalog = JSON.parse(await readFile(new URL(`../internal/i18n/${language}.json`, import.meta.url), "utf8"));
-    await page.getByRole("button", { name: /Preferences/ }).click();
+    await configuration.click();
     await page.getByLabel("Language").waitFor();
     assert.equal(await page.getByLabel("Language").locator("option").count(), 7);
     await page.getByLabel("Language").selectOption(language);
@@ -313,7 +315,7 @@ await runSmoke(async ({ page, dav, child, exited, artifacts, profile }) => {
     await page.setViewportSize({ width: 850, height: 620 });
     try {
       await page.screenshot({ path: path.join(artifacts, `language-${language}.png`) });
-      await page.getByRole("button", { name: new RegExp(catalog["Preferences"]) }).click();
+      await page.getByRole("button", { name: catalog["Configuration"], exact: true }).click();
       assert.equal(await page.getByLabel(catalog["Language"]).inputValue(), language);
       const dialog = page.getByRole("dialog");
       assert(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1), `${language}: preferences overflow`);
@@ -325,18 +327,20 @@ await runSmoke(async ({ page, dav, child, exited, artifacts, profile }) => {
       await page.setViewportSize(viewport);
     }
   }
-  await page.getByRole("button", { name: /Preferences/ }).click();
+  await customize.click();
   assert.equal(await page.getByLabel("Open Explorer after connecting", { exact: true }).count(), 0);
   await page.getByRole("tab", { name: "Appearance", exact: true }).click();
   assert.equal(await page.getByLabel("Show service icons for drive letters", { exact: true }).isChecked(), false);
-  await page.getByRole("tab", { name: "Configuration", exact: true }).click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await configuration.click();
+  await page.getByRole("tab", { name: "Export/Import", exact: true }).click();
   await page.getByRole("button", { name: "Export configuration", exact: true }).click();
   await page.getByRole("button", { name: "Import configuration", exact: true }).click();
   await page.getByRole("heading", { name: "Review imported configuration", exact: true }).waitFor();
   const portablePath = path.join(profile, "portable.json");
   const portable = JSON.parse(await readFile(portablePath, "utf8"));
   assert.equal(portable.format, "sdrive-portable");
-  assert.equal(portable.version, 2);
+  assert.equal(portable.version, 3);
   if (process.env.SDRIVE_TEST_MOUNT === "1") {
     assert.equal(portable.connections[0].cardStyle, "amber");
     assert(portable.connections[0].iconImage.startsWith("data:image/png;base64,"));
@@ -357,8 +361,8 @@ await runSmoke(async ({ page, dav, child, exited, artifacts, profile }) => {
   assert.equal(await page.getByRole("textbox", { name: "WebDAV HTTPS URL", exact: true }).inputValue(), portable.connections[0].values.url);
   await page.getByText("Advanced options", { exact: true }).click();
   await page.getByRole("group", { name: "Connection security", exact: true }).waitFor();
-  assert.equal(await page.getByRole("checkbox", { name: "Allow unencrypted connection (HTTP / FTP)", exact: true }).isChecked(), false);
-  await page.getByRole("checkbox", { name: "Allow unencrypted connection (HTTP / FTP)", exact: true }).check();
+  assert.equal(await page.getByRole("switch", { name: "Allow unencrypted connection (HTTP / FTP)", exact: true }).isChecked(), false);
+  await page.getByRole("switch", { name: "Allow unencrypted connection (HTTP / FTP)", exact: true }).check();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.getByRole("button", { name: "▱ Documents", exact: true }).waitFor();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -395,7 +399,7 @@ await runSmoke(async ({ page, dav, child, exited, artifacts, profile }) => {
   await page.getByLabel("Application PIN", { exact: true }).fill("654321");
   await page.getByRole("button", { name: "Unlock", exact: true }).click();
   await page.getByRole("heading", { name: "My drives", exact: true }).waitFor();
-  await page.getByRole("button", { name: "⚙   Preferences", exact: true }).click();
+  await configuration.click();
   await page.getByLabel("Language").selectOption("pt-BR");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Bloquear SDrive", exact: true }).click();
@@ -407,7 +411,7 @@ await runSmoke(async ({ page, dav, child, exited, artifacts, profile }) => {
   await page.getByLabel("PIN atual", { exact: true }).fill("654321");
   await page.getByRole("button", { name: "Desativar bloqueio do aplicativo", exact: true }).click();
   await verifyAboutActions(page, "pt-BR");
-  await page.getByRole("button", { name: "⚙   Preferências", exact: true }).click();
+  await page.getByRole("button", { name: "Configuração", exact: true }).click();
   await page.getByRole("tab", { name: "Geral", exact: true }).click();
   await page.getByLabel("Idioma").selectOption("en");
   await page.getByRole("button", { name: "Salvar", exact: true }).click();

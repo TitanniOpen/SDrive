@@ -200,7 +200,8 @@ func TestSnapshotUnknownAndSampleExpiry(t *testing.T) {
 	c := testConnection()
 	s.store.Connections = []Connection{c}
 	s.mounted[c.ID] = true
-	path := cacheFixture(t, s, c, `{"Dirty":false}`, nil)
+	data := "cached content"
+	path := cacheFixture(t, s, c, `{"Dirty":false}`, &data)
 	first := s.Snapshot().Connections[0]
 	if first.Pending == nil || *first.Pending != 0 || first.Cache.CheckedAt == nil {
 		t.Fatalf("first sample: %+v", first)
